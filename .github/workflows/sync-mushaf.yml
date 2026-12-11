@@ -1,0 +1,30 @@
+name: Sync Mushaf Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Mushaf v1.1.1
+        run: |
+          mkdir -p v1.1.1/hafs-kfqc
+          curl -fsSL --retry 3 "https://cdn.quran.ws/svg/pages/v1.1.1/manifest.json" -o "v1.1.1/manifest.json" || rm -f "v1.1.1/manifest.json"
+          seq -w 1 604 | xargs -P 8 -I {} sh -c '
+            curl -fsSL --retry 3 "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/{}.svg" -o "v1.1.1/hafs-kfqc/{}.svg"
+            curl -fsSL --retry 3 "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/{}.json" -o "v1.1.1/hafs-kfqc/{}.json"
+          '
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add v1.1.1
+          git diff --cached --quiet || git commit -m "Add hafs-kfqc v1.1.1 mushaf pages"
+          git push
